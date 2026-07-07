@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="profile-section">
+  <div class="profile-container">
+
+    <div class="profile-card user-info-card">
+      <div class="user-avatar">{{ user.initials }}</div>
+      <div class="user-info-body">
+        <h1 class="user-name">{{ user.name }}</h1>
+        <p class="user-email">{{ user.email }}</p>
+        <p class="user-member-since">Member since {{ user.member_since }}</p>
+      </div>
+    </div>
+
+    <div class="profile-stats-row">
+      <div class="profile-stat">
+        <span class="profile-stat-label">Total spent</span>
+        <span class="profile-stat-val">₹{{ stats.total_spent }}</span>
+      </div>
+      <div class="profile-stat">
+        <span class="profile-stat-label">Transactions</span>
+        <span class="profile-stat-val">{{ stats.transaction_count }}</span>
+      </div>
+      <div class="profile-stat">
+        <span class="profile-stat-label">Top category</span>
+        <span class="profile-stat-val">{{ stats.top_category }}</span>
+      </div>
+    </div>
+
+    <div class="profile-card">
+      <h2 class="profile-card-title">Recent transactions</h2>
+      <div class="transaction-list">
+        <div class="transaction-row transaction-row--head">
+          <span>Date</span>
+          <span>Description</span>
+          <span>Category</span>
+          <span class="transaction-amount-head">Amount</span>
+        </div>
+        {% for tx in transactions %}
+        <div class="transaction-row">
+          <span class="transaction-date">{{ tx.date }}</span>
+          <span class="transaction-desc">{{ tx.description }}</span>
+          <span class="category-badge category-badge--{{ tx.category|lower }}">{{ tx.category }}</span>
+          <span class="transaction-amount">₹{{ tx.amount }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="profile-card">
+      <h2 class="profile-card-title">Spending by category</h2>
+      <div class="category-list">
+        {% for cat in categories %}
+        <div class="category-row">
+          <span class="category-name">{{ cat.name }}</span>
+          <div class="category-track">
+            <div class="category-bar {{ cat.bar_class }} category-bar--w{{ cat.percent }}"></div>
+          </div>
+          <span class="category-amount">₹{{ cat.amount }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
