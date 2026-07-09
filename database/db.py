@@ -100,3 +100,95 @@ def create_user(name, email, password_hash):
     user_id = cursor.lastrowid
     conn.close()
     return user_id
+
+
+def get_user_by_id(user_id):
+    conn = get_db()
+    user = conn.execute(
+        "SELECT * FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+    conn.close()
+    return user
+
+
+def get_recent_transactions(user_id, limit=10):
+    conn = get_db()
+    rows = conn.execute(
+        """
+        SELECT date, description, category, amount
+        FROM expenses
+        WHERE user_id = ?
+        ORDER BY date DESC, id DESC
+        LIMIT ?
+        """,
+        (user_id, limit),
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+
+def get_summary_stats(user_id):
+    conn = get_db()
+
+    total_spent = conn.execute(
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()["total"]
+
+    transaction_count = conn.execute(
+        "SELECT COUNT(*) AS count FROM expenses WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()["count"]
+
+    top_category_row = conn.execute(
+        """
+        SELECT category FROM expenses
+        WHERE user_id = ?
+        GROUP BY category
+        ORDER BY SUM(amount) DESC
+        LIMIT 1
+        """,
+        (user_id,),
+    ).fetchone()
+
+    conn.close()
+
+    top_category = top_category_row["category"] if top_category_row else "—"
+
+    return {
+        "total_spent": round(total_spent, 2),
+        "transaction_count": transaction_count,
+        "top_category": top_category,
+    }
+
+
+def get_category_breakdown(user_id):
+    conn = get_db()
+    rows = conn.execute(
+        """
+        SELECT category, SUM(amount) AS total
+        FROM expenses
+        WHERE user_id = ?
+        GROUP BY category
+        ORDER BY total DESC
+        """,
+        (user_id,),
+    ).fetchall()
+    conn.close()
+
+    if not rows:
+        return []
+
+    grand_total = sum(row["total"] for row in rows)
+    floor_pcts = [int(row["total"] / grand_total * 100) for row in rows]
+    remainder = 100 - sum(floor_pcts)
+    floor_pcts[0] += remainder
+
+    return [
+        {
+            "name": row["category"],
+            "amount": round(row["total"], 2),
+            "pct": floor_pcts[i],
+        }
+        for i, row in enumerate(rows)
+    ]

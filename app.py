@@ -1,9 +1,20 @@
 import re
+from datetime import datetime
 
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database.db import get_db, init_db, seed_db, get_user_by_email, create_user
+from database.db import (
+    get_db,
+    init_db,
+    seed_db,
+    get_user_by_email,
+    create_user,
+    get_user_by_id,
+    get_summary_stats,
+    get_recent_transactions,
+    get_category_breakdown,
+)
 
 app = Flask(__name__)
 app.secret_key = "dev-secret-key-change-in-production"
@@ -14,37 +25,25 @@ with app.app_context():
 
 
 # ------------------------------------------------------------------ #
-# Hardcoded profile data — replaced with real DB queries in a later   #
-# step                                                                 #
+# Profile display-formatting helpers                                  #
 # ------------------------------------------------------------------ #
 
-PROFILE_USER = {
-    "name": "Nitish Kumar",
-    "email": "nitish@example.com",
-    "initials": "NK",
-    "member_since": "March 2025",
-}
+def _format_currency(amount):
+    return f"{amount:,.2f}"
 
-PROFILE_STATS = {
-    "total_spent": "8,742.50",
-    "transaction_count": 24,
-    "top_category": "Food",
-}
 
-PROFILE_TRANSACTIONS = [
-    {"date": "2026-07-05", "description": "Grocery run", "category": "Food", "amount": "1,240.00"},
-    {"date": "2026-07-04", "description": "Electricity bill", "category": "Bills", "amount": "2,150.00"},
-    {"date": "2026-07-02", "description": "Cab to airport", "category": "Transport", "amount": "560.00"},
-    {"date": "2026-06-29", "description": "Movie night", "category": "Entertainment", "amount": "480.00"},
-    {"date": "2026-06-27", "description": "Pharmacy", "category": "Health", "amount": "320.50"},
-]
+def _format_member_since(created_at):
+    parsed = datetime.strptime(created_at, "%Y-%m-%d %H:%M:%S")
+    return parsed.strftime("%B %Y")
 
-PROFILE_CATEGORIES = [
-    {"name": "Food", "amount": "3,120.00", "percent": 40, "bar_class": "category-bar--1"},
-    {"name": "Bills", "amount": "2,150.00", "percent": 25, "bar_class": "category-bar--2"},
-    {"name": "Transport", "amount": "1,680.00", "percent": 20, "bar_class": "category-bar--3"},
-    {"name": "Entertainment", "amount": "1,180.00", "percent": 15, "bar_class": "category-bar--1"},
-]
+
+def _get_initials(name):
+    words = name.split()
+    return "".join(word[0] for word in words[:2]).upper()
+
+
+def _bar_class_for_index(index):
+    return f"category-bar--{(index % 3) + 1}"
 
 
 # ------------------------------------------------------------------ #
@@ -123,12 +122,51 @@ def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
 
+    user_id = session["user_id"]
+    user_row = get_user_by_id(user_id)
+    stats_raw = get_summary_stats(user_id)
+    transactions_raw = get_recent_transactions(user_id)
+    categories_raw = get_category_breakdown(user_id)
+
+    user = {
+        "name": user_row["name"],
+        "email": user_row["email"],
+        "initials": _get_initials(user_row["name"]),
+        "member_since": _format_member_since(user_row["created_at"]),
+    }
+
+    stats = {
+        "total_spent": _format_currency(stats_raw["total_spent"]),
+        "transaction_count": stats_raw["transaction_count"],
+        "top_category": stats_raw["top_category"],
+    }
+
+    transactions = [
+        {
+            "date": tx["date"],
+            "description": tx["description"],
+            "category": tx["category"],
+            "amount": _format_currency(tx["amount"]),
+        }
+        for tx in transactions_raw
+    ]
+
+    categories = [
+        {
+            "name": cat["name"],
+            "amount": _format_currency(cat["amount"]),
+            "percent": cat["pct"],
+            "bar_class": _bar_class_for_index(i),
+        }
+        for i, cat in enumerate(categories_raw)
+    ]
+
     return render_template(
         "profile.html",
-        user=PROFILE_USER,
-        stats=PROFILE_STATS,
-        transactions=PROFILE_TRANSACTIONS,
-        categories=PROFILE_CATEGORIES,
+        user=user,
+        stats=stats,
+        transactions=transactions,
+        categories=categories,
     )
 
 
