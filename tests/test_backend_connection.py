@@ -236,3 +236,72 @@ def test_amount_values_match_category_sums():
     assert by_name["Food"]["amount"] == round(15.005 + 10.995, 2)
     assert by_name["Transport"]["amount"] == round(24.00, 2)
     assert sum(item["pct"] for item in result) == 100
+
+
+# ---------------------------------------------------------------------------
+# GET /profile route
+# ---------------------------------------------------------------------------
+
+def test_profile_redirects_when_not_logged_in(client):
+    response = client.get("/profile")
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_profile_returns_200_with_seeded_demo_data(client):
+    login_response = client.post(
+        "/login",
+        data={"email": "demo@spendly.com", "password": "demo123"},
+    )
+    assert login_response.status_code == 302
+
+    response = client.get("/profile")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "Demo User" in body
+    assert "demo@spendly.com" in body
+    assert "₹" in body
+    assert "433.64" in body
+    assert "Shopping" in body
+
+    # 8 seeded transactions, newest-first: the last-dated expense
+    # ("Restaurant dinner", day 22) must appear before the earliest
+    # ("Groceries", day 02) in the rendered HTML.
+    assert body.index("Restaurant dinner") < body.index("Groceries")
+
+
+def test_profile_category_breakdown_sums_to_100_percent(client):
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+
+    response = client.get("/profile")
+    body = response.get_data(as_text=True)
+
+    import re as _re
+
+    percents = [int(match) for match in _re.findall(r"category-bar--w(\d+)", body)]
+    assert len(percents) == 7
+    assert sum(percents) == 100
+
+
+def test_profile_new_user_shows_zero_state(client):
+    client.post(
+        "/register",
+        data={
+            "name": "Fresh User",
+            "email": "fresh.user@example.com",
+            "password": "password123",
+        },
+    )
+    client.post(
+        "/login",
+        data={"email": "fresh.user@example.com", "password": "password123"},
+    )
+
+    response = client.get("/profile")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "₹0.00" in body
+    assert "Fresh User" in body
