@@ -111,44 +111,56 @@ def get_user_by_id(user_id):
     return user
 
 
-def get_recent_transactions(user_id, limit=10):
+def _date_range_clause(start_date, end_date):
+    clauses = []
+    params = []
+    if start_date:
+        clauses.append("date >= ?")
+        params.append(start_date)
+    if end_date:
+        clauses.append("date <= ?")
+        params.append(end_date)
+    if not clauses:
+        return "", ()
+    return " AND " + " AND ".join(clauses), tuple(params)
+
+
+def get_recent_transactions(user_id, start_date=None, end_date=None, limit=10):
     conn = get_db()
+    date_clause, date_params = _date_range_clause(start_date, end_date)
     rows = conn.execute(
-        """
-        SELECT date, description, category, amount
-        FROM expenses
-        WHERE user_id = ?
-        ORDER BY date DESC, id DESC
-        LIMIT ?
-        """,
-        (user_id, limit),
+        "SELECT date, description, category, amount "
+        "FROM expenses "
+        "WHERE user_id = ?" + date_clause + " "
+        "ORDER BY date DESC, id DESC "
+        "LIMIT ?",
+        (user_id, *date_params, limit),
     ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
 
-def get_summary_stats(user_id):
+def get_summary_stats(user_id, start_date=None, end_date=None):
     conn = get_db()
+    date_clause, date_params = _date_range_clause(start_date, end_date)
 
     total_spent = conn.execute(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = ?",
-        (user_id,),
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = ?" + date_clause,
+        (user_id, *date_params),
     ).fetchone()["total"]
 
     transaction_count = conn.execute(
-        "SELECT COUNT(*) AS count FROM expenses WHERE user_id = ?",
-        (user_id,),
+        "SELECT COUNT(*) AS count FROM expenses WHERE user_id = ?" + date_clause,
+        (user_id, *date_params),
     ).fetchone()["count"]
 
     top_category_row = conn.execute(
-        """
-        SELECT category FROM expenses
-        WHERE user_id = ?
-        GROUP BY category
-        ORDER BY SUM(amount) DESC
-        LIMIT 1
-        """,
-        (user_id,),
+        "SELECT category FROM expenses "
+        "WHERE user_id = ?" + date_clause + " "
+        "GROUP BY category "
+        "ORDER BY SUM(amount) DESC "
+        "LIMIT 1",
+        (user_id, *date_params),
     ).fetchone()
 
     conn.close()
@@ -162,17 +174,16 @@ def get_summary_stats(user_id):
     }
 
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, start_date=None, end_date=None):
     conn = get_db()
+    date_clause, date_params = _date_range_clause(start_date, end_date)
     rows = conn.execute(
-        """
-        SELECT category, SUM(amount) AS total
-        FROM expenses
-        WHERE user_id = ?
-        GROUP BY category
-        ORDER BY total DESC
-        """,
-        (user_id,),
+        "SELECT category, SUM(amount) AS total "
+        "FROM expenses "
+        "WHERE user_id = ?" + date_clause + " "
+        "GROUP BY category "
+        "ORDER BY total DESC",
+        (user_id, *date_params),
     ).fetchall()
     conn.close()
 

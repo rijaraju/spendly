@@ -47,6 +47,38 @@ def _bar_class_for_index(index):
 
 
 # ------------------------------------------------------------------ #
+# Profile date-filter helpers                                         #
+# ------------------------------------------------------------------ #
+
+def _parse_filter_date(value):
+    if not value:
+        return None
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return None
+    return value
+
+
+def _resolve_date_filter(args):
+    raw_start = args.get("start_date", "").strip()
+    raw_end = args.get("end_date", "").strip()
+
+    start_date = _parse_filter_date(raw_start)
+    end_date = _parse_filter_date(raw_end)
+
+    filter_error = None
+    if start_date and end_date and start_date > end_date:
+        filter_error = "Start date must be before end date. Showing all transactions instead."
+        display_start, display_end = raw_start, raw_end
+        start_date, end_date = None, None
+    else:
+        display_start, display_end = start_date or "", end_date or ""
+
+    return start_date, end_date, display_start, display_end, filter_error
+
+
+# ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
 
@@ -123,10 +155,13 @@ def profile():
         return redirect(url_for("login"))
 
     user_id = session["user_id"]
+
+    start_date, end_date, display_start, display_end, filter_error = _resolve_date_filter(request.args)
+
     user_row = get_user_by_id(user_id)
-    stats_raw = get_summary_stats(user_id)
-    transactions_raw = get_recent_transactions(user_id)
-    categories_raw = get_category_breakdown(user_id)
+    stats_raw = get_summary_stats(user_id, start_date=start_date, end_date=end_date)
+    transactions_raw = get_recent_transactions(user_id, start_date=start_date, end_date=end_date)
+    categories_raw = get_category_breakdown(user_id, start_date=start_date, end_date=end_date)
 
     user = {
         "name": user_row["name"],
@@ -155,7 +190,7 @@ def profile():
         {
             "name": cat["name"],
             "amount": _format_currency(cat["amount"]),
-            "percent": cat["pct"],
+            "percent": max(0, min(100, int(cat["pct"]))),
             "bar_class": _bar_class_for_index(i),
         }
         for i, cat in enumerate(categories_raw)
@@ -167,6 +202,10 @@ def profile():
         stats=stats,
         transactions=transactions,
         categories=categories,
+        start_date=display_start,
+        end_date=display_end,
+        filter_active=bool(start_date or end_date),
+        filter_error=filter_error,
     )
 
 

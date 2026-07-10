@@ -35,6 +35,26 @@
       </div>
     </div>
 
+    <div class="profile-card profile-filter-card">
+      {% if filter_error %}
+      <div class="form-error">{{ filter_error }}</div>
+      {% endif %}
+      <form method="GET" action="{{ url_for('profile') }}" class="profile-filter-form">
+        <div class="form-group profile-filter-field">
+          <label for="start_date">From</label>
+          <input type="date" id="start_date" name="start_date" class="form-input" value="{{ start_date }}">
+        </div>
+        <div class="form-group profile-filter-field">
+          <label for="end_date">To</label>
+          <input type="date" id="end_date" name="end_date" class="form-input" value="{{ end_date }}">
+        </div>
+        <button type="submit" class="btn-submit profile-filter-submit">Filter</button>
+        {% if filter_active %}
+        <a href="{{ url_for('profile') }}" class="profile-filter-clear">Clear filter</a>
+        {% endif %}
+      </form>
+    </div>
+
     <div class="profile-card">
       <h2 class="profile-card-title">Recent transactions</h2>
       <div class="transaction-list">
@@ -51,6 +71,8 @@
           <span class="category-badge category-badge--{{ tx.category|lower }}">{{ tx.category }}</span>
           <span class="transaction-amount">₹{{ tx.amount }}</span>
         </div>
+        {% else %}
+        <p class="profile-empty">No transactions found for this date range.</p>
         {% endfor %}
       </div>
     </div>
@@ -62,10 +84,12 @@
         <div class="category-row">
           <span class="category-name">{{ cat.name }}</span>
           <div class="category-track">
-            <div class="category-bar {{ cat.bar_class }} category-bar--w{{ cat.percent }}"></div>
+            <div class="category-bar {{ cat.bar_class }}" style="width: {{ cat.percent }}%"></div>
           </div>
           <span class="category-amount">₹{{ cat.amount }}</span>
         </div>
+        {% else %}
+        <p class="profile-empty">No spending data for this date range.</p>
         {% endfor %}
       </div>
     </div>
