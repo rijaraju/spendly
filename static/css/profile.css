@@ -219,16 +219,51 @@
 .category-bar--2 { background: var(--accent-2); }
 .category-bar--3 { background: color-mix(in srgb, var(--accent) 55%, var(--accent-2)); }
 
-.category-bar--w40 { width: 40%; }
-.category-bar--w25 { width: 25%; }
-.category-bar--w20 { width: 20%; }
-.category-bar--w15 { width: 15%; }
-
 .category-amount {
     text-align: right;
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--ink-muted);
+}
+
+.profile-filter-card {
+    padding: 1.25rem 2rem;
+}
+
+.profile-filter-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.profile-filter-field {
+    margin-bottom: 0;
+    flex: 1 1 160px;
+}
+
+.profile-filter-submit {
+    width: auto;
+    margin-top: 0;
+    padding: 0.6rem 1.5rem;
+}
+
+.profile-filter-clear {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.profile-filter-clear:hover {
+    color: var(--ink);
+}
+
+.profile-empty {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    padding: 1.5rem 0;
+    text-align: center;
 }
 
 @media (max-width: 600px) {
@@ -242,5 +277,10 @@
 
     .transaction-row span:nth-child(3) {
         display: none;
+    }
+
+    .profile-filter-form {
+        flex-direction: column;
+        align-items: stretch;
     }
 }
