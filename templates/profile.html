@@ -66,6 +66,7 @@
           <span>Description</span>
           <span>Category</span>
           <span class="transaction-amount-head">Amount</span>
+          <span></span>
         </div>
         {% for tx in transactions %}
         <div class="transaction-row">
@@ -73,6 +74,7 @@
           <span class="transaction-desc">{{ tx.description | default('', true) }}</span>
           <span class="category-badge category-badge--{{ tx.category|lower }}">{{ tx.category }}</span>
           <span class="transaction-amount">₹{{ tx.amount }}</span>
+          <a href="{{ url_for('edit_expense', id=tx.id) }}" class="transaction-edit-link">Edit</a>
         </div>
         {% else %}
         <p class="profile-empty">No transactions found for this date range.</p>

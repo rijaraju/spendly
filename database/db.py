@@ -16,7 +16,8 @@ def get_db():
 
 def init_db():
     conn = get_db()
-    conn.execute("""
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -24,8 +25,10 @@ def init_db():
             password_hash TEXT NOT NULL,
             created_at TEXT DEFAULT (datetime('now'))
         )
-    """)
-    conn.execute("""
+    """
+    )
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS expenses (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -36,7 +39,8 @@ def init_db():
             created_at TEXT DEFAULT (datetime('now')),
             FOREIGN KEY (user_id) REFERENCES users (id)
         )
-    """)
+    """
+    )
     conn.commit()
     conn.close()
 
@@ -74,8 +78,10 @@ def seed_db():
         INSERT INTO expenses (user_id, amount, category, date, description)
         VALUES (?, ?, ?, ?, ?)
         """,
-        [(user_id, amount, category, expense_date, description)
-         for amount, category, expense_date, description in sample_expenses],
+        [
+            (user_id, amount, category, expense_date, description)
+            for amount, category, expense_date, description in sample_expenses
+        ],
     )
     conn.commit()
     conn.close()
@@ -83,9 +89,7 @@ def seed_db():
 
 def get_user_by_email(email):
     conn = get_db()
-    user = conn.execute(
-        "SELECT * FROM users WHERE email = ?", (email,)
-    ).fetchone()
+    user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
     conn.close()
     return user
 
@@ -114,11 +118,30 @@ def create_expense(user_id, amount, category, expense_date, description):
     return expense_id
 
 
+def get_expense_by_id(expense_id, user_id):
+    conn = get_db()
+    expense = conn.execute(
+        "SELECT * FROM expenses WHERE id = ? AND user_id = ?",
+        (expense_id, user_id),
+    ).fetchone()
+    conn.close()
+    return expense
+
+
+def update_expense(expense_id, user_id, amount, category, expense_date, description):
+    conn = get_db()
+    conn.execute(
+        "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
+        "WHERE id = ? AND user_id = ?",
+        (amount, category, expense_date, description, expense_id, user_id),
+    )
+    conn.commit()
+    conn.close()
+
+
 def get_user_by_id(user_id):
     conn = get_db()
-    user = conn.execute(
-        "SELECT * FROM users WHERE id = ?", (user_id,)
-    ).fetchone()
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     conn.close()
     return user
 
@@ -141,7 +164,7 @@ def get_recent_transactions(user_id, start_date=None, end_date=None, limit=10):
     conn = get_db()
     date_clause, date_params = _date_range_clause(start_date, end_date)
     rows = conn.execute(
-        "SELECT date, description, category, amount "
+        "SELECT id, date, description, category, amount "
         "FROM expenses "
         "WHERE user_id = ?" + date_clause + " "
         "ORDER BY date DESC, id DESC "
@@ -157,7 +180,8 @@ def get_summary_stats(user_id, start_date=None, end_date=None):
     date_clause, date_params = _date_range_clause(start_date, end_date)
 
     total_spent = conn.execute(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = ?" + date_clause,
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = ?"
+        + date_clause,
         (user_id, *date_params),
     ).fetchone()["total"]
 
