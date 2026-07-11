@@ -21,6 +21,7 @@
             <div class="nav-links">
                 {% if session.user_id %}
                     <a href="{{ url_for('profile') }}">My Profile</a>
+                    <a href="{{ url_for('analytics') }}" class="{{ 'active' if request.endpoint == 'analytics' }}">Analytics</a>
                     <a href="{{ url_for('logout') }}" class="nav-cta">Log out</a>
                 {% else %}
                     <a href="{{ url_for('login') }}">Sign in</a>
