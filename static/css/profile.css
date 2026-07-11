@@ -120,7 +120,7 @@
 
 .transaction-row {
     display: grid;
-    grid-template-columns: 110px 1fr 130px 100px;
+    grid-template-columns: 110px 1fr 130px 100px 60px;
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 0;
@@ -154,6 +154,18 @@
     text-align: right;
     font-size: 0.9rem;
     font-weight: 500;
+    color: var(--ink);
+}
+
+.transaction-edit-link {
+    justify-self: end;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.transaction-edit-link:hover {
     color: var(--ink);
 }
 
@@ -293,7 +305,7 @@
     }
 
     .transaction-row {
-        grid-template-columns: 90px 1fr 80px;
+        grid-template-columns: 90px 1fr 80px 50px;
     }
 
     .transaction-row span:nth-child(3) {
