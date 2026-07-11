@@ -1,3 +1,4 @@
+import math
 import re
 from datetime import datetime
 
@@ -14,10 +15,17 @@ from database.db import (
     get_summary_stats,
     get_recent_transactions,
     get_category_breakdown,
+    create_expense,
 )
 
 app = Flask(__name__)
 app.secret_key = "dev-secret-key-change-in-production"
+
+EXPENSE_CATEGORIES = [
+    "Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other",
+]
+MAX_EXPENSE_AMOUNT = 1_000_000
+MAX_DESCRIPTION_LENGTH = 500
 
 with app.app_context():
     init_db()
@@ -209,9 +217,72 @@ def profile():
     )
 
 
-@app.route("/expenses/add")
+@app.route("/analytics")
+def analytics():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    return render_template("analytics.html")
+
+
+def _render_add_expense_form(error, form_values):
+    return render_template(
+        "add_expense.html", categories=EXPENSE_CATEGORIES,
+        error=error, **form_values,
+    )
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template(
+            "add_expense.html",
+            categories=EXPENSE_CATEGORIES,
+            today=datetime.today().strftime("%Y-%m-%d"),
+        )
+
+    user_id = session["user_id"]
+    amount_raw = request.form.get("amount", "").strip()
+    category = request.form.get("category", "").strip()
+    expense_date = request.form.get("date", "").strip()
+    description = request.form.get("description", "").strip()
+
+    form_values = {
+        "amount": amount_raw,
+        "category": category,
+        "date": expense_date,
+        "description": description,
+    }
+
+    try:
+        amount = float(amount_raw)
+    except ValueError:
+        amount = None
+
+    if (
+        amount is None
+        or not math.isfinite(amount)
+        or amount <= 0
+        or amount > MAX_EXPENSE_AMOUNT
+    ):
+        return _render_add_expense_form("Amount must be a positive number.", form_values)
+
+    if category not in EXPENSE_CATEGORIES:
+        return _render_add_expense_form("Please select a valid category.", form_values)
+
+    try:
+        datetime.strptime(expense_date, "%Y-%m-%d")
+    except ValueError:
+        return _render_add_expense_form("Please enter a valid date.", form_values)
+
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return _render_add_expense_form("Description is too long.", form_values)
+
+    create_expense(user_id, amount, category, expense_date, description or None)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
