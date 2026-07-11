@@ -67,6 +67,7 @@
           <span>Category</span>
           <span class="transaction-amount-head">Amount</span>
           <span></span>
+          <span></span>
         </div>
         {% for tx in transactions %}
         <div class="transaction-row">
@@ -75,6 +76,9 @@
           <span class="category-badge category-badge--{{ tx.category|lower }}">{{ tx.category }}</span>
           <span class="transaction-amount">₹{{ tx.amount }}</span>
           <a href="{{ url_for('edit_expense', id=tx.id) }}" class="transaction-edit-link">Edit</a>
+          <form method="POST" action="{{ url_for('delete_expense', id=tx.id) }}" class="transaction-delete-form">
+            <button type="submit" class="transaction-delete-link">Delete</button>
+          </form>
         </div>
         {% else %}
         <p class="profile-empty">No transactions found for this date range.</p>
