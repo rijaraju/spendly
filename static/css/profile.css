@@ -28,6 +28,17 @@
     margin-bottom: 1.25rem;
 }
 
+.profile-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.profile-card-header .profile-card-title {
+    margin-bottom: 0;
+}
+
 /* User info card */
 
 .user-info-card {
@@ -180,6 +191,16 @@
 .category-badge--health {
     background: color-mix(in srgb, var(--accent-2) 15%, var(--paper-card));
     color: color-mix(in srgb, var(--accent-2) 70%, var(--ink));
+}
+
+.category-badge--shopping {
+    background: color-mix(in srgb, var(--danger) 15%, var(--paper-card));
+    color: color-mix(in srgb, var(--danger) 70%, var(--ink));
+}
+
+.category-badge--other {
+    background: var(--border-soft);
+    color: var(--ink-muted);
 }
 
 /* Category breakdown */
